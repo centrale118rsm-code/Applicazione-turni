@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>GroupCal Clone</title>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* GroupCal Brand Colors */
+            --primary: #00897B; /* Il verde acqua dell'app */
+            --primary-dark: #00695C;
+            --accent: #FF5722;
+            --bg-body: #F5F5F5;
+            --bg-surface: #FFFFFF;
+            --text-main: #212121;
+            --text-secondary: #757575;
+            --border: #E0E0E0;
+
+            /* Shift Colors (Default) */
+            --color-m: #FFF176; --text-m: #000000; /* Giallo Mattina */
+            --color-a: #F8BBD0; --text-a: #000000; /* Rosa Pomeriggio */
+            --color-n: #80DEEA; --text-n: #000000; /* Azzurro Notte */
+            --color-r: #E0E0E0; --text-r: #000000; /* Grigio Riposo */
+            
+            --shadow-1: 0 1px 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.24);
+            --shadow-2: 0 3px 6px rgba(0,0,0,0.16), 0 3px 6px rgba(0,0,0,0.23);
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        /* --- HEADER --- */
+        header {
+            background-color: var(--primary);
+            color: white;
+            padding: 15px 20px;
+            padding-top: max(15px, env(safe-area-inset-top));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: var(--shadow-1);
+            z-index: 10;
+        }
+        
+        .header-title { font-size: 1.25rem; font-weight: 500; }
+        .header-actions button { background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer; }
+
+        /* --- TABS NAVIGATION --- */
+        .tabs {
+            display: flex;
+            background: var(--primary);
+            color: rgba(255,255,255,0.7);
+            font-weight: 500;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+        }
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px 0;
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: 0.3s;
+        }
+        .tab.active { color: white; border-bottom-color: white; }
+
+        /* --- MAIN CONTENT AREAS --- */
+        main { flex: 1; overflow-y: auto; position: relative; }
+        .view-section { display: none; padding: 15px; padding-bottom: 80px; }
+        .view-section.active { display: block; animation: fadeIn 0.2s; }
+
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* --- CALENDAR VIEW --- */
+        .month-nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            background: var(--bg-surface);
+            padding: 10px;
+            border-radius: 4px;
+            box-shadow: var(--shadow-1);
+        }
+        .month-label { font-size: 1.1rem; font-weight: 700; color: var(--primary); text-transform: uppercase; }
+        .nav-btn { background: none; border: none; color: var(--text-secondary); font-size: 1.5rem; padding: 0 15px; }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 2px;
+            background: var(--border);
+            border: 1px solid var(--border);
+        }
+        .day-header {
+            background: var(--bg-surface);
+            text-align: center;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            padding: 8px 0;
+            font-weight: 700;
+        }
+        .day-cell {
+            background: var(--bg-surface);
+            aspect-ratio: 0.8; /* Più alto che largo come nell'app */
+            position: relative;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+        }
+        .day-number {
+            font-size: 0.8rem;
+            padding: 4px 6px;
+            color: var(--text-secondary);
+        }
+        .day-cell.today .day-number {
+            color: var(--primary);
+            font-weight: bold;
+        }
+        /* Stile Evento nel Calendario (Blocco Colorato) */
+        .shift-block {
+            flex: 1;
+            margin: 2px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            font-weight: 500;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+        }
+
+        /* --- STATS VIEW (Tabella Screenshot 1) --- */
+        .stats-card {
+            background: var(--bg-surface);
+            border-radius: 4px;
+            box-shadow: var(--shadow-1);
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .stats-header {
+            background: #263238; /* Colore scuro header tabella */
+            color: white;
+            padding: 12px;
+            font-size: 0.9rem;
+            font-weight: 500;
+            text-align: center;
+        }
+        .stats-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+        .stats-table th { background: #ECEFF1; padding: 10px; text-align: left; color: var(--text-secondary); font-weight: 500; }
+        .stats-table td { padding: 12px 10px; border-bottom: 1px solid var(--border); }
+        .stats-table tr:last-child td { border-bottom: none; font-weight: 700; background: #FAFAFA; }
+        
+        .stat-icon {
+            display: inline-block; width: 24px; height: 24px; 
+            text-align: center; line-height: 24px; 
+            border-radius: 4px; margin-right: 8px; font-weight: bold; font-size: 0.8rem;
+        }
+
+        /* --- SETTINGS/EDIT SHIFT VIEW (Screenshot 2) --- */
+        .config-list { list-style: none; padding: 0; margin: 0; }
+        .config-item {
+            background: var(--bg-surface);
+            margin-bottom: 10px;
+            padding: 15px;
+            border-radius: 4px;
+            box-shadow: var(--shadow-1);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            cursor: pointer;
+        }
+        .config-preview {
+            width: 40px; height: 40px; border-radius: 8px; 
+            display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 1.2rem; margin-right: 15px;
+            border: 1px solid rgba(0,0,0,0.1);
+        }
+        .config-details h4 { margin: 0; font-size: 1rem; }
+        .config-details p { margin: 4px 0 0 0; color: var(--text-secondary); font-size: 0.85rem; }
+
+        /* --- TOOLBAR (Bottom) --- */
+        .toolbar {
+            position: fixed;
+            bottom: 0; left: 0; width: 100%;
+            background: var(--bg-surface);
+            border-top: 1px solid var(--border);
+            padding: 10px;
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+            z-index: 20;
+        }
+        .tool-btn {
+            flex: 1;
+            min-width: 60px;
+            height: 50px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 700;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: transform 0.1s;
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            position: relative;
+        }
+        .tool-btn:active { transform: scale(0.95); }
+        .tool-btn.selected { border: 2px solid var(--text-main); transform: translateY(-5px); box-shadow: 0 4px 8px rgba(0,0,0,0.2); }
+        .tool-label { font-size: 0.6rem; font-weight: normal; margin-top: 2px; }
+
+        /* --- MODAL (Edit Shift Detail) --- */
+        .modal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5); z-index: 100;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal.open { display: flex; }
+        .modal-content {
+            background: var(--bg-surface);
+            width: 90%; max-width: 400px;
+            border-radius: 4px;
+            box-shadow: var(--shadow-2);
+            overflow: hidden;
+            animation: slideUp 0.3s;
+        }
+        @keyframes slideUp { from { transform: translateY(50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+        
+        .modal-header { background: var(--primary); color: white; padding: 15px; font-weight: 500; font-size: 1.1rem; }
+        .modal-body { padding: 20px; max-height: 70vh; overflow-y: auto; }
+        
+        .form-group { margin-bottom: 20px; }
+        .form-label { display: block; color: var(--primary); font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; text-transform: uppercase; }
+        .form-input { 
+            width: 100%; padding: 10px; font-size: 1rem; border: none; border-bottom: 2px solid var(--border); 
+            background: #F9F9F9; transition: 0.3s;
+        }
+        .form-input:focus { border-bottom-color: var(--primary); outline: none; background: #F0F0F0; }
+        
+        .modal-footer { padding: 15px; text-align: right; border-top: 1px solid var(--border); }
+        .btn { padding: 8px 20px; border: none; border-radius: 4px; font-weight: 500; cursor: pointer; font-size: 0.9rem; text-transform: uppercase; }
+        .btn-cancel { background: transparent; color: var(--text-secondary); }
+        .btn-save { background: var(--primary); color: white; margin-left: 10px; }
+
+        /* Helper Utility */
+        .color-picker-wrapper { display: flex; gap: 10px; margin-top: 10px; }
+        .color-circle { width: 30px; height: 30px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+        .color-circle.selected { border-color: var(--text-main); transform: scale(1.1); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="header-title">Calendario Turni</div>
+        <div class="header-actions">
+            <button onclick="switchTab('settings')">⚙️</button>
+        </div>
+    </header>
+
+    <div class="tabs">
+        <div class="tab active" onclick="switchTab('calendar')">Calendario</div>
+        <div class="tab" onclick="switchTab('stats')">Statistiche</div>
+        <div class="tab" onclick="switchTab('settings')">Turni</div>
+    </div>
+
+    <main>
+        <div id="view-calendar" class="view-section active">
+            <div class="month-nav">
+                <button class="nav-btn" onclick="changeMonth(-1)">‹</button>
+                <span class="month-label" id="monthDisplay">Gennaio 2026</span>
+                <button class="nav-btn" onclick="changeMonth(1)">›</button>
+            </div>
+            
+            <div class="calendar-grid" id="calendarHeader">
+                <div class="day-header">LUN</div><div class="day-header">MAR</div><div class="day-header">MER</div>
+                <div class="day-header">GIO</div><div class="day-header">VEN</div><div class="day-header">SAB</div><div class="day-header" style="color:#D32F2F">DOM</div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid">
+                </div>
+        </div>
+
+        <div id="view-stats" class="view-section">
+            <div class="stats-card">
+                <div class="stats-header" id="statsMonthLabel">Riepilogo</div>
+                <table class="stats-table">
+                    <thead>
+                        <tr>
+                            <th>Evento</th>
+                            <th>Q.tà</th>
+                            <th>Ore</th>
+                            <th>Reddito</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statsBody">
+                        </tbody>
+                </table>
+            </div>
+            <p style="text-align: center; font-size: 0.8rem; color: var(--text-secondary); margin-top: 20px;">
+                * I valori dipendono dalle impostazioni dei turni.
+            </p>
+        </div>
+
+        <div id="view-settings" class="view-section">
+            <h3 style="color: var(--primary); margin-top: 0;">Configura Tipi di Turno</h3>
+            <ul class="config-list" id="configList">
+                </ul>
+        </div>
+    </main>
+
+    <div class="toolbar" id="mainToolbar">
+        </div>
+
+    <div class="modal" id="configModal">
+        <div class="modal-content">
+            <div class="modal-header">Modifica Turno</div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Titolo Breve (Es. M)</label>
+                    <input type="text" class="form-input" id="editCode" maxlength="2">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Descrizione</label>
+                    <input type="text" class="form-input" id="editDesc">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Reddito per ora (€)</label>
+                    <input type="number" class="form-input" id="editRate" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Ore di Lavoro</label>
+                    <input type="number" class="form-input" id="editHours" step="0.5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Colore Sfondo</label>
+                    <div class="color-picker-wrapper" id="colorPicker">
+                        </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-cancel" onclick="closeModal()">Annulla</button>
+                <button class="btn btn-save" onclick="saveShiftConfig()">Salva</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- DATI & CONFIGURAZIONE ---
+        const STORAGE_KEY = 'groupcal_clone_data_v1';
+        
+        // Configurazione predefinita dei turni (come screenshot)
+        const defaultShiftTypes = {
+            'M': { code: 'M', desc: 'Mattina', color: '#FFF176', text: '#000000', hours: 8, rate: 10.0 },
+            'A': { code: 'A', desc: 'Pomeriggio', color: '#F8BBD0', text: '#000000', hours: 8, rate: 12.0 },
+            'N': { code: 'N', desc: 'Notte', color: '#80DEEA', text: '#000000', hours: 8, rate: 15.0 },
+            'R': { code: 'R', desc: 'Riposo', color: '#E0E0E0', text: '#000000', hours: 0, rate: 0.0 },
+            'EXTRA': { code: '+', desc: 'Extra', color: '#C8E6C9', text: '#000000', hours: 4, rate: 20.0 }
+        };
+
+        const availableColors = ['#FFF176', '#F8BBD0', '#80DEEA', '#E0E0E0', '#C8E6C9', '#FFCCBC', '#D1C4E9', '#B3E5FC'];
+
+        let appData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+            shifts: {}, // Formato: "YYYY-MM-DD": "M"
+            types: JSON.parse(JSON.stringify(defaultShiftTypes))
+        };
+
+        let currentDate = new Date();
+        let selectedTool = 'M';
+        let editingTypeId = null;
+
+        // --- INIZIALIZZAZIONE ---
+        function init() {
+            renderToolbar();
+            renderCalendar();
+            renderStats();
+            renderConfigList();
+        }
+
+        // --- GESTIONE TAB ---
+        function switchTab(tabName) {
+            // UI Update
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.view-section').forEach(v => v.classList.remove('active'));
+            
+            // Trova l'indice del tab per attivare quello giusto
+            const tabs = ['calendar', 'stats', 'settings'];
+            document.querySelectorAll('.tab')[tabs.indexOf(tabName)].classList.add('active');
+            document.getElementById(`view-${tabName}`).classList.add('active');
+
+            // Logica specifica
+            if(tabName === 'calendar') {
+                document.getElementById('mainToolbar').style.display = 'flex';
+                renderCalendar();
+            } else {
+                document.getElementById('mainToolbar').style.display = 'none';
+            }
+
+            if(tabName === 'stats') renderStats();
+            if(tabName === 'settings') renderConfigList();
+        }
+
+        // --- CALENDARIO ---
+        function changeMonth(step) {
+            currentDate.setMonth(currentDate.getMonth() + step);
+            renderCalendar();
+            if(document.getElementById('view-stats').classList.contains('active')) renderStats();
+        }
+
+        function renderCalendar() {
+            const grid = document.getElementById('calendarGrid');
+            const label = document.getElementById('monthDisplay');
+            grid.innerHTML = '';
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            
+            // Label Mese (Es. Gennaio 2026)
+            label.textContent = new Date(year, month).toLocaleString('it-IT', { month: 'long', year: 'numeric' });
+            label.style.textTransform = 'capitalize';
+
+            const firstDay = new Date(year, month, 1).getDay(); // 0=Dom, 1=Lun
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            
+            // Padding iniziale (Lunedi è 1, Domenica è 0. Vogliamo Lunedi prima colonna)
+            let padding = firstDay === 0 ? 6 : firstDay - 1;
+
+            // Celle Vuote
+            for(let i=0; i<padding; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                cell.style.background = '#FAFAFA';
+                grid.appendChild(cell);
+            }
+
+            // Giorni
+            for(let i=1; i<=daysInMonth; i++) {
+                const dateKey = `${year}-${String(month+1).padStart(2,'0')}-${String(i).padStart(2,'0')}`;
+                const shiftCode = appData.shifts[dateKey];
+                const shiftType = shiftCode ? appData.types[shiftCode] : null;
+
+                const cell = document.createElement('div');
+                cell.className = 'day-cell';
+                
+                // Evidenzia oggi
+                const todayKey = new Date().toISOString().split('T')[0];
+                if(dateKey === todayKey) cell.classList.add('today');
+
+                // Numero giorno
+                const num = document.createElement('div');
+                num.className = 'day-number';
+                num.innerText = i;
+                cell.appendChild(num);
+
+                // Blocco Turno (Se esiste)
+                if (shiftType) {
+                    const block = document.createElement('div');
+                    block.className = 'shift-block';
+                    block.style.backgroundColor = shiftType.color;
+                    block.style.color = shiftType.text;
+                    block.innerText = shiftType.code;
+                    cell.appendChild(block);
+                }
+
+                // Click
+                cell.onclick = () => toggleShift(dateKey);
+
+                grid.appendChild(cell);
+            }
+        }
+
+        function toggleShift(dateKey) {
+            if (selectedTool === 'DEL') {
+                delete appData.shifts[dateKey];
+            } else {
+                appData.shifts[dateKey] = selectedTool;
+            }
+            saveData();
+            renderCalendar(); // Ridisegna solo per feedback immediato
+        }
+
+        // --- TOOLBAR ---
+        function renderToolbar() {
+            const bar = document.getElementById('mainToolbar');
+            bar.innerHTML = '';
+
+            // Tool Turni
+            Object.keys(appData.types).forEach(key => {
+                const type = appData.types[key];
+                const btn = document.createElement('button');
+                btn.className = `tool-btn ${selectedTool === key ? 'selected' : ''}`;
+                btn.style.backgroundColor = type.color;
+                btn.style.color = type.text;
+                btn.innerHTML = `<span>${type.code}</span><span class="tool-label">${type.desc}</span>`;
+                btn.onclick = () => selectTool(key, btn);
+                bar.appendChild(btn);
+            });
+
+            // Tool Cancella
+            const delBtn = document.createElement('button');
+            delBtn.className = `tool-btn ${selectedTool === 'DEL' ? 'selected' : ''}`;
+            delBtn.style.background = '#FFEBEE';
+            delBtn.style.color = '#D32F2F';
+            delBtn.innerHTML = `<span>✕</span><span class="tool-label">Canc</span>`;
+            delBtn.onclick = () => selectTool('DEL', delBtn);
+            bar.appendChild(delBtn);
+        }
+
+        function selectTool(key, btnElem) {
+            selectedTool = key;
+            document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('selected'));
+            // Poiché btnElem viene ricreato al render, troviamo quello giusto via indice o classe, 
+            // ma per semplicità rifaccio il render veloce della toolbar per aggiornare lo stato selected
+            renderToolbar();
+        }
+
+        // --- STATISTICHE ---
+        function renderStats() {
+            const tbody = document.getElementById('statsBody');
+            tbody.innerHTML = '';
+            
+            document.getElementById('statsMonthLabel').textContent = document.getElementById('monthDisplay').textContent;
+
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth(); // 0-based
+            const monthPrefix = `${year}-${String(month+1).padStart(2,'0')}`;
+
+            // Accumulatori
+            let stats = {};
+            Object.keys(appData.types).forEach(k => {
+                stats[k] = { count: 0, hours: 0, income: 0 };
+            });
+            let total = { count: 0, hours: 0, income: 0 };
+
+            // Calcolo
+            for(let day=1; day<=31; day++) {
+                const key = `${monthPrefix}-${String(day).padStart(2,'0')}`;
+                const shiftCode = appData.shifts[key];
+                if(shiftCode && appData.types[shiftCode]) {
+                    const type = appData.types[shiftCode];
+                    stats[shiftCode].count++;
+                    stats[shiftCode].hours += parseFloat(type.hours);
+                    stats[shiftCode].income += (parseFloat(type.hours) * parseFloat(type.rate));
+                    
+                    total.count++;
+                    total.hours += parseFloat(type.hours);
+                    total.income += (parseFloat(type.hours) * parseFloat(type.rate));
+                }
+            }
+
+            // Render Righe
+            Object.keys(appData.types).forEach(k => {
+                const s = stats[k];
+                const t = appData.types[k];
+                if (s.count > 0) {
+                    const tr = document.createElement('tr');
+                    tr.innerHTML = `
+                        <td>
+                            <span class="stat-icon" style="background:${t.color}; color:${t.text}">${t.code}</span>
+                            ${t.desc}
+                        </td>
+                        <td>${s.count}</td>
+                        <td>${s.hours}h</td>
+                        <td>${s.income.toFixed(2)} €</td>
+                    `;
+                    tbody.appendChild(tr);
+                }
+            });
+
+            // Riga Totale
+            const trTotal = document.createElement('tr');
+            trTotal.innerHTML = `
+                <td>TOTALE</td>
+                <td>${total.count}</td>
+                <td>${total.hours}h</td>
+                <td>${total.income.toFixed(2)} €</td>
+            `;
+            tbody.appendChild(trTotal);
+        }
+
+        // --- CONFIGURAZIONE TURNI (Settings) ---
+        function renderConfigList() {
+            const list = document.getElementById('configList');
+            list.innerHTML = '';
+
+            Object.keys(appData.types).forEach(key => {
+                const type = appData.types[key];
+                const li = document.createElement('li');
+                li.className = 'config-item';
+                li.innerHTML = `
+                    <div style="display:flex; align-items:center;">
+                        <div class="config-preview" style="background:${type.color}; color:${type.text}">${type.code}</div>
+                        <div class="config-details">
+                            <h4>${type.desc}</h4>
+                            <p>${type.hours} ore • ${type.rate} €/h</p>
+                        </div>
+                    </div>
+                    <span style="color:var(--primary); font-size:1.2rem;">✎</span>
+                `;
+                li.onclick = () => openConfigModal(key);
+                list.appendChild(li);
+            });
+        }
+
+        function openConfigModal(key) {
+            editingTypeId = key;
+            const type = appData.types[key];
+            
+            document.getElementById('editCode').value = type.code;
+            document.getElementById('editDesc').value = type.desc;
+            document.getElementById('editRate').value = type.rate;
+            document.getElementById('editHours').value = type.hours;
+            
+            // Render Color Picker
+            const picker = document.getElementById('colorPicker');
+            picker.innerHTML = '';
+            availableColors.forEach(c => {
+                const div = document.createElement('div');
+                div.className = `color-circle ${type.color === c ? 'selected' : ''}`;
+                div.style.backgroundColor = c;
+                div.onclick = () => {
+                    document.querySelectorAll('.color-circle').forEach(el => el.classList.remove('selected'));
+                    div.classList.add('selected');
+                    // Salvo temporaneamente in un attributo del modal per recuperarlo al save
+                    document.getElementById('configModal').dataset.selectedColor = c;
+                };
+                if(type.color === c) document.getElementById('configModal').dataset.selectedColor = c;
+                picker.appendChild(div);
+            });
+
+            document.getElementById('configModal').classList.add('open');
+        }
+
+        function closeModal() {
+            document.getElementById('configModal').classList.remove('open');
+        }
+
+        function saveShiftConfig() {
+            if(!editingTypeId) return;
+            
+            const newColor = document.getElementById('configModal').dataset.selectedColor;
+            
+            appData.types[editingTypeId] = {
+                ...appData.types[editingTypeId],
+                code: document.getElementById('editCode').value.toUpperCase(),
+                desc: document.getElementById('editDesc').value,
+                rate: parseFloat(document.getElementById('editRate').value),
+                hours: parseFloat(document.getElementById('editHours').value),
+                color: newColor
+            };
+
+            saveData();
+            closeModal();
+            renderConfigList();
+            renderToolbar(); // Aggiorna colori toolbar se cambiati
+        }
+
+        // --- SISTEMA ---
+        function saveData() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+        }
+
+        // Avvio
+        init();
+
+    </script>
+</body>
+</html>
